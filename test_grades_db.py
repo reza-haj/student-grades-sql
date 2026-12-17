@@ -1,20 +1,29 @@
 import sqlite3
 import pytest
 
-from grades_db import connect, create_schema, get_or_create_student,get_or_create_subject,insert_grade
+from grades_db import (
+    connect,
+    create_schema,
+    get_or_create_student,
+    get_or_create_subject,
+    insert_grade,
+)
+
 
 @pytest.fixture
 def conn():
-    c = connect(':memory:')
+    c = connect(":memory:")
     create_schema(c)
     yield c
     c.close()
+
 
 def test_grade_for_missing_student_is_rejected(conn):
     subject_id = get_or_create_subject(conn, "ریاضی")
     with pytest.raises(sqlite3.IntegrityError) as excinfo:
         insert_grade(conn, 999, subject_id, 15)
     assert excinfo.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
+
 
 def test_invalid_score_is_not_saved(conn):
     sid = get_or_create_student(conn, "سارا", "نهم")
@@ -23,33 +32,40 @@ def test_invalid_score_is_not_saved(conn):
     count = conn.execute("SELECT COUNT(*) FROM grades").fetchone()[0]
     assert count == 0
 
+
 def test_grade_for_missing_subject_is_rejected(conn):
-    student_id = get_or_create_student(conn,'رضا', 'نهم')
-    with pytest.raises(sqlite3.IntegrityError)as excinfo:
+    student_id = get_or_create_student(conn, "رضا", "نهم")
+    with pytest.raises(sqlite3.IntegrityError) as excinfo:
         insert_grade(conn, student_id, 999, 18)
     assert excinfo.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
-    
+
+
 def test_duplicate_grades_is_updated(conn):
-    sid = get_or_create_student(conn,'رضا', 'نهم')
-    sub= get_or_create_subject(conn, "ریاضی")
+    sid = get_or_create_student(conn, "رضا", "نهم")
+    sub = get_or_create_subject(conn, "ریاضی")
     insert_grade(conn, sid, sub, 18)
     insert_grade(conn, sid, sub, 17)
-    score = conn.execute('''
+    score = conn.execute(
+        """
         SELECT score FROM grades 
-        WHERE student_id = ? AND subject_id = ?''',
-        (sid, sub)).fetchone()[0]
+        WHERE student_id = ? AND subject_id = ?""",
+        (sid, sub),
+    ).fetchone()[0]
     assert score == 17
+
 
 def test_get_or_create_subject_returns_same_id(conn):
     first_id = get_or_create_subject(conn, "ریاضی")
     second_id = get_or_create_subject(conn, "ریاضی")
     assert first_id == second_id
 
+
 def test_get_or_create_student_returns_same_id(conn):
     first_id = get_or_create_student(conn, "رضا", "هشتم")
     second_id = get_or_create_student(conn, "رضا", "هشتم")
 
     assert first_id == second_id
+
 
 def test_same_name_in_different_classes_gets_different_ids(conn):
     first_id = get_or_create_student(conn, "رضا", "هشتم")
