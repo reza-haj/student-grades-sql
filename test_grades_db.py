@@ -40,18 +40,32 @@ def test_grade_for_missing_subject_is_rejected(conn):
     assert excinfo.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
 
 
-def test_duplicate_grades_is_updated(conn):
+def test_duplicate_grade_returns_conflict(conn):
     sid = get_or_create_student(conn, "رضا", "نهم")
     sub = get_or_create_subject(conn, "ریاضی")
-    insert_grade(conn, sid, sub, 18)
-    insert_grade(conn, sid, sub, 17)
+
+    insert_grade(conn, sid, sub, 18, overwrite=False)
+    status = insert_grade(conn, sid, sub, 17, overwrite=False)
     score = conn.execute(
-        """
-        SELECT score FROM grades 
-        WHERE student_id = ? AND subject_id = ?""",
-        (sid, sub),
+        "SELECT score FROM grades WHERE student_id = ? AND subject_id = ?", (sid, sub)
     ).fetchone()[0]
+
+    assert score == 18
+    assert status == "conflict"
+
+
+def test_duplicate_grade_returns_updated(conn):
+    sid = get_or_create_student(conn, "رضا", "نهم")
+    sub = get_or_create_subject(conn, "ریاضی")
+
+    insert_grade(conn, sid, sub, 18, overwrite=True)
+    status = insert_grade(conn, sid, sub, 17, overwrite=True)
+    score = conn.execute(
+        "SELECT score FROM grades WHERE student_id = ? AND subject_id = ?", (sid, sub)
+    ).fetchone()[0]
+
     assert score == 17
+    assert status == "updated"
 
 
 def test_get_or_create_subject_returns_same_id(conn):

@@ -85,7 +85,21 @@ def get_or_create_subject(conn, title):
     return cursor.lastrowid
 
 
-def insert_grade(conn, student_id, subject_id, score):
+def insert_grade(conn, student_id, subject_id, score, overwrite=False):
+    last_score = conn.execute(
+        """
+        SELECT score FROM grades
+        WHERE student_id = ? AND subject_id = ?
+    """,
+        (student_id, subject_id),
+    ).fetchone()
+    if last_score:
+        last_score = last_score[0]
+        if last_score == score:
+            return "unchanged"
+
+        elif overwrite == False and last_score != score:
+            return "conflict"
 
     try:
         conn.execute(
@@ -95,22 +109,21 @@ def insert_grade(conn, student_id, subject_id, score):
         """,
             (student_id, subject_id, score),
         )
+        return "inserted"
 
     except sqlite3.IntegrityError as e:
         if e.sqlite_errorname == "SQLITE_CONSTRAINT_CHECK":
-            print(f"نمره نامعتبر: {score}")
+            return "invalid"
 
-        elif e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE":
-            print("این نمره قبلاً ثبت شده؛ در حال به‌روزرسانی...")
-
+        elif overwrite == True and e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE":
             conn.execute(
                 """
-                UPDATE grades
-                SET score = ?
-                WHERE student_id = ? AND subject_id = ?
-            """,
+                    UPDATE grades
+                    SET score = ?
+                    WHERE student_id = ? AND subject_id = ?
+                """,
                 (score, student_id, subject_id),
             )
-
+            return "updated"
         else:
             raise
