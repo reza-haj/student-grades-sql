@@ -1,4 +1,5 @@
 import sqlite3
+
 import pytest
 
 from grades_db import (
@@ -7,7 +8,7 @@ from grades_db import (
     get_or_create_student,
     get_or_create_subject,
     insert_grade,
-    add_student,
+    record_grade,
 )
 
 
@@ -68,6 +69,7 @@ def test_duplicate_grade_returns_updated(conn):
     assert score == 17
     assert status == "updated"
 
+
 def test_duplicate_grade_returns_unchanged(conn):
     sid = get_or_create_student(conn, "رضا", "نهم")
     sub = get_or_create_subject(conn, "ریاضی")
@@ -80,6 +82,7 @@ def test_duplicate_grade_returns_unchanged(conn):
 
     assert score == 18
     assert status == "unchanged"
+
 
 def test_invalid_grade_returns_invalid(conn):
     sid = get_or_create_student(conn, "رضا", "نهم")
@@ -107,7 +110,17 @@ def test_same_name_in_different_classes_gets_different_ids(conn):
 
     assert first_id != second_id
 
-def test_add_invalid_student(conn):
-    student = add_student(conn, 'رضا', 'هفتم', 'ریاضی',999)
 
-    assert student == 'invalid'
+def test_add_invalid_student(conn):
+
+    record_grade(conn, "رضا", "هفتم", "ریاضی", 999, overwrite=False)
+    student_row = conn.execute("""
+        SELECT COUNT(*) FROM students
+    """).fetchone()[0]
+
+    assert student_row == 0
+
+def test_record_invalid_grade(conn):
+    grade = record_grade(conn, "رضا", "هفتم", "ریاضی", 'abc', overwrite=False)
+
+    assert grade == 'invalid'
