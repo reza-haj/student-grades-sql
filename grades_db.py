@@ -128,11 +128,13 @@ def insert_grade(conn, student_id, subject_id, score, overwrite=False):
         else:
             raise
 
+
 def parse_score(text):
     try:
         return float(text)
     except (ValueError, TypeError):
         return None
+
 
 def validate_score(score):
     return 0 <= score <= 20
@@ -147,10 +149,4 @@ def record_grade(conn, name, class_name, title, score, overwrite=False):
     student_id = get_or_create_student(conn, name, class_name)
     subject_id = get_or_create_subject(conn, title)
 
-    return insert_grade(
-        conn,
-        student_id,
-        subject_id,
-        score,
-        overwrite=overwrite
-    )
+    return insert_grade(conn, student_id, subject_id, score, overwrite=overwrite)

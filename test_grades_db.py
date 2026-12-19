@@ -120,7 +120,8 @@ def test_add_invalid_student(conn):
 
     assert student_row == 0
 
-def test_record_invalid_grade(conn):
-    grade = record_grade(conn, "رضا", "هفتم", "ریاضی", 'abc', overwrite=False)
 
-    assert grade == 'invalid'
+def test_record_invalid_grade(conn):
+    grade = record_grade(conn, "رضا", "هفتم", "ریاضی", "abc", overwrite=False)
+
+    assert grade == "invalid"
