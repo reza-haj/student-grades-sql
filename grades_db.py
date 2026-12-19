@@ -127,3 +127,15 @@ def insert_grade(conn, student_id, subject_id, score, overwrite=False):
             return "updated"
         else:
             raise
+
+
+def validate_score(score):
+    return 0 <= score <= 20
+
+def add_student(conn, name, class_name, title, score):
+    if validate_score(score):
+        student_id = get_or_create_student(conn, name, class_name)
+        subject_id = get_or_create_subject(conn, title)
+        return insert_grade(conn, student_id, subject_id, score, overwrite=False)
+    else :
+        return 'invalid'

@@ -7,6 +7,7 @@ from grades_db import (
     get_or_create_student,
     get_or_create_subject,
     insert_grade,
+    add_student,
 )
 
 
@@ -67,6 +68,25 @@ def test_duplicate_grade_returns_updated(conn):
     assert score == 17
     assert status == "updated"
 
+def test_duplicate_grade_returns_unchanged(conn):
+    sid = get_or_create_student(conn, "رضا", "نهم")
+    sub = get_or_create_subject(conn, "ریاضی")
+
+    insert_grade(conn, sid, sub, 18, overwrite=True)
+    status = insert_grade(conn, sid, sub, 18, overwrite=True)
+    score = conn.execute(
+        "SELECT score FROM grades WHERE student_id = ? AND subject_id = ?", (sid, sub)
+    ).fetchone()[0]
+
+    assert score == 18
+    assert status == "unchanged"
+
+def test_invalid_grade_returns_invalid(conn):
+    sid = get_or_create_student(conn, "رضا", "نهم")
+    sub = get_or_create_subject(conn, "ریاضی")
+    status = insert_grade(conn, sid, sub, 999, overwrite=True)
+    assert status == "invalid"
+
 
 def test_get_or_create_subject_returns_same_id(conn):
     first_id = get_or_create_subject(conn, "ریاضی")
@@ -86,3 +106,8 @@ def test_same_name_in_different_classes_gets_different_ids(conn):
     second_id = get_or_create_student(conn, "رضا", "نهم")
 
     assert first_id != second_id
+
+def test_add_invalid_student(conn):
+    student = add_student(conn, 'رضا', 'هفتم', 'ریاضی',999)
+
+    assert student == 'invalid'
