@@ -131,6 +131,8 @@ def insert_grade(conn, student_id, subject_id, score, overwrite=False):
 
 def parse_score(text):
     try:
+        text = str(text).strip()
+        text = text.replace("٫", ".").replace(",", ".")
         return float(text)
     except (ValueError, TypeError):
         return None

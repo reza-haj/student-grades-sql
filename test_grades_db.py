@@ -8,6 +8,7 @@ from grades_db import (
     get_or_create_student,
     get_or_create_subject,
     insert_grade,
+    parse_score,
     record_grade,
 )
 
@@ -111,17 +112,28 @@ def test_same_name_in_different_classes_gets_different_ids(conn):
     assert first_id != second_id
 
 
-def test_add_invalid_student(conn):
+def test_record_invalid_student(conn):
 
     record_grade(conn, "رضا", "هفتم", "ریاضی", 999, overwrite=False)
     student_row = conn.execute("""
         SELECT COUNT(*) FROM students
     """).fetchone()[0]
 
+    subject_row = conn.execute("""
+            SELECT COUNT(*) FROM subjects
+        """).fetchone()[0]
+
     assert student_row == 0
+    assert subject_row == 0
 
 
 def test_record_invalid_grade(conn):
     grade = record_grade(conn, "رضا", "هفتم", "ریاضی", "abc", overwrite=False)
 
     assert grade == "invalid"
+
+
+def test_parse_persian_decimal():
+    assert parse_score("18٫5") == 18.5
+    assert parse_score("18,5") == 18.5
+    assert parse_score("18.5") == 18.5
