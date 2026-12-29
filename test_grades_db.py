@@ -7,6 +7,7 @@ from grades_db import (
     create_schema,
     get_or_create_student,
     get_or_create_subject,
+    import_csv,
     insert_grade,
     parse_score,
     record_grade,
@@ -137,3 +138,91 @@ def test_parse_persian_decimal():
     assert parse_score("18٫5") == 18.5
     assert parse_score("18,5") == 18.5
     assert parse_score("18.5") == 18.5
+
+
+def test_import_csv_all_rows_right(conn, tmp_path):
+    file = tmp_path / "students.csv"
+    file.write_text(
+        "name,class_name,subject,score\nرضا,هفتم,ریاضی,18\nسارا,هفتم,ریاضی,18\n",
+        encoding="utf-8",
+    )
+    count = import_csv(conn, file)
+
+    assert count == {
+        "inserted": 2,
+        "invalid_rows": [],
+        "conflict_rows": [],
+    }
+
+
+def test_import_csv_dublicate_row(conn, tmp_path):
+    file = tmp_path / "students.csv"
+    file.write_text(
+        "name,class_name,subject,score\nرضا,هفتم,ریاضی,18\nسارا,هفتم,ریاضی,18\n",
+        encoding="utf-8",
+    )
+    import_csv(conn, file)
+    file.write_text(
+        "name,class_name,subject,score\nرضا,هفتم,ریاضی,18\nسارا,هفتم,ریاضی,18\n",
+        encoding="utf-8",
+    )
+    count = import_csv(conn, file)
+
+    assert count == {"unchanged": 2, "invalid_rows": [], "conflict_rows": []}
+
+
+def test_import_csv_invalid_row(conn, tmp_path):
+    file = tmp_path / "students.csv"
+
+    file.write_text(
+        "name,class_name,subject,score\n ,هشتم,ریاضی,19\nسارا, ,ریاضی,18\n",
+        encoding="utf-8-sig",
+    )
+
+    count = import_csv(conn, file)
+
+    assert count == {
+        "invalid": 2,
+        "invalid_rows": [2, 3],
+        "conflict_rows": [],
+    }
+
+
+def test_import_csv_overwrite_true(conn, tmp_path, overwrite=False):
+    file = tmp_path / "students.csv"
+    file.write_text(
+        "name,class_name,subject,score\nرضا,هفتم,ریاضی,18\nسارا,هفتم,ریاضی,18\n",
+        encoding="utf-8",
+    )
+    import_csv(conn, file)
+    file.write_text(
+        "name,class_name,subject,score\nرضا,هفتم,ریاضی,13\nسارا,هفتم,ریاضی,12\n",
+        encoding="utf-8",
+    )
+    count = import_csv(conn, file)
+
+    assert count == {
+        "conflict": 2,
+        "invalid_rows": [],
+        "conflict_rows": [2, 3],
+    }
+
+
+def test_import_csv_overwrite_false(conn, tmp_path, overwrite=True):
+    file = tmp_path / "students.csv"
+    file.write_text(
+        "name,class_name,subject,score\nرضا,هفتم,ریاضی,18\nسارا,هفتم,ریاضی,18\n",
+        encoding="utf-8",
+    )
+    import_csv(conn, file, overwrite=overwrite)
+    file.write_text(
+        "name,class_name,subject,score\nرضا,هفتم,ریاضی,13\nسارا,هفتم,ریاضی,12\n",
+        encoding="utf-8",
+    )
+    count = import_csv(conn, file, overwrite=overwrite)
+
+    assert count == {
+        "updated": 2,
+        "invalid_rows": [],
+        "conflict_rows": [],
+    }

@@ -1,3 +1,4 @@
+import csv
 import sqlite3
 
 
@@ -143,6 +144,14 @@ def validate_score(score):
 
 
 def record_grade(conn, name, class_name, title, score, overwrite=False):
+
+    name = (name or "").strip()
+    class_name = (class_name or "").strip()
+    title = (title or "").strip()
+
+    if not name or not class_name or not title:
+        return "invalid"
+
     score = parse_score(score)
 
     if score is None or not validate_score(score):
@@ -152,3 +161,46 @@ def record_grade(conn, name, class_name, title, score, overwrite=False):
     subject_id = get_or_create_subject(conn, title)
 
     return insert_grade(conn, student_id, subject_id, score, overwrite=overwrite)
+
+
+def import_csv(conn, path, overwrite=False):
+
+    with open(path, "r", encoding="utf-8-sig", newline="") as csvfile:
+        count_records = {
+            "invalid_rows": [],
+            "conflict_rows": [],
+        }
+
+        reader = csv.DictReader(csvfile)
+
+        required_columns = ("name", "class_name", "subject", "score")
+
+        if reader.fieldnames is None:
+            raise ValueError("CSV file is empty or has no header.")
+
+        missing_columns = [
+            column for column in required_columns if column not in reader.fieldnames
+        ]
+
+        if missing_columns:
+            raise ValueError(f"Missing columns in CSV: {missing_columns}")
+
+        for row in reader:
+            name = row["name"]
+            class_name = row["class_name"]
+            subject = row["subject"]
+            score = row["score"]
+
+            status = record_grade(
+                conn, name, class_name, subject, score, overwrite=overwrite
+            )
+
+            count_records[status] = count_records.get(status, 0) + 1
+
+            if status == "invalid":
+                count_records["invalid_rows"].append(reader.line_num)
+
+            elif status == "conflict":
+                count_records["conflict_rows"].append(reader.line_num)
+
+        return count_records
