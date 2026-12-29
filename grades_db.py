@@ -219,3 +219,15 @@ def average_by_student(conn):
     """).fetchall()
 
     return rows
+
+
+def average_by_subject(conn):
+    rows = conn.execute("""
+        SELECT subjects.title, AVG(grades.score)
+        FROM grades
+        JOIN subjects ON grades.subject_id = subjects.id
+        GROUP BY subjects.id
+        ORDER BY AVG(grades.score) DESC
+    """).fetchall()
+
+    return rows

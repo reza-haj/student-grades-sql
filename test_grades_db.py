@@ -4,6 +4,7 @@ import pytest
 
 from grades_db import (
     average_by_student,
+    average_by_subject,
     connect,
     create_schema,
     get_or_create_student,
@@ -292,3 +293,15 @@ def test_average_by_student_duplicate_name(conn):
         ("رضا", 18.0),
         ("رضا", 16.0),
     ]
+
+
+def test_average_by_subject(conn):
+
+    sid = get_or_create_student(conn, "رضا", "نهم")
+    sub1 = get_or_create_subject(conn, "ریاضی")
+    sub2 = get_or_create_subject(conn, "علوم")
+
+    insert_grade(conn, sid, sub1, 18)
+    insert_grade(conn, sid, sub2, 16)
+
+    assert average_by_subject(conn) == [("ریاضی", 18.0), ("علوم", 16.0)]
