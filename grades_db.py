@@ -207,3 +207,15 @@ def import_csv(conn, path, overwrite=False):
                 count_records["conflict_rows"].append(reader.line_num)
 
         return count_records
+
+
+def average_by_student(conn):
+    rows = conn.execute("""
+        SELECT students.name, AVG(grades.score)
+        FROM grades
+        JOIN students ON grades.student_id = students.id
+        GROUP BY students.id
+        ORDER BY AVG(grades.score) DESC
+    """).fetchall()
+
+    return rows

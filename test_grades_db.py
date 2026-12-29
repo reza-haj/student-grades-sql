@@ -3,6 +3,7 @@ import sqlite3
 import pytest
 
 from grades_db import (
+    average_by_student,
     connect,
     create_schema,
     get_or_create_student,
@@ -266,3 +267,28 @@ def test_import_csv_duplicate_names_with_whitespace(conn, tmp_path):
         "invalid_rows": [],
         "conflict_rows": [],
     }
+
+
+def test_average_by_student(conn):
+    sid = get_or_create_student(conn, "رضا", "نهم")
+    sub1 = get_or_create_subject(conn, "ریاضی")
+    sub2 = get_or_create_subject(conn, "علوم")
+
+    insert_grade(conn, sid, sub1, 18)
+    insert_grade(conn, sid, sub2, 16)
+
+    assert average_by_student(conn) == [("رضا", 17.0)]
+
+
+def test_average_by_student_duplicate_name(conn):
+    sid1 = get_or_create_student(conn, "رضا", "نهم")
+    sid2 = get_or_create_student(conn, "رضا", "دهم")
+    sub = get_or_create_subject(conn, "ریاضی")
+
+    insert_grade(conn, sid1, sub, 18)
+    insert_grade(conn, sid2, sub, 16)
+
+    assert average_by_student(conn) == [
+        ("رضا", 18.0),
+        ("رضا", 16.0),
+    ]
