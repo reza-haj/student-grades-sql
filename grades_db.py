@@ -186,14 +186,17 @@ def import_csv(conn, path, overwrite=False):
             raise ValueError(f"Missing columns in CSV: {missing_columns}")
 
         for row in reader:
-            name = row["name"]
-            class_name = row["class_name"]
-            subject = row["subject"]
-            score = row["score"]
+            if None in row:
+                status = "invalid"
+            else:
+                name = row["name"]
+                class_name = row["class_name"]
+                subject = row["subject"]
+                score = row["score"]
 
-            status = record_grade(
-                conn, name, class_name, subject, score, overwrite=overwrite
-            )
+                status = record_grade(
+                    conn, name, class_name, subject, score, overwrite=overwrite
+                )
 
             count_records[status] = count_records.get(status, 0) + 1
 

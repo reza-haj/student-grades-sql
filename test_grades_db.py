@@ -155,7 +155,7 @@ def test_import_csv_all_rows_right(conn, tmp_path):
     }
 
 
-def test_import_csv_dublicate_row(conn, tmp_path):
+def test_import_csv_duplicate_row(conn, tmp_path):
     file = tmp_path / "students.csv"
     file.write_text(
         "name,class_name,subject,score\nرضا,هفتم,ریاضی,18\nسارا,هفتم,ریاضی,18\n",
@@ -188,18 +188,18 @@ def test_import_csv_invalid_row(conn, tmp_path):
     }
 
 
-def test_import_csv_overwrite_true(conn, tmp_path, overwrite=False):
+def test_import_csv_overwrite_false(conn, tmp_path):
     file = tmp_path / "students.csv"
     file.write_text(
         "name,class_name,subject,score\nرضا,هفتم,ریاضی,18\nسارا,هفتم,ریاضی,18\n",
         encoding="utf-8",
     )
-    import_csv(conn, file)
+    import_csv(conn, file, overwrite=False)
     file.write_text(
         "name,class_name,subject,score\nرضا,هفتم,ریاضی,13\nسارا,هفتم,ریاضی,12\n",
         encoding="utf-8",
     )
-    count = import_csv(conn, file)
+    count = import_csv(conn, file, overwrite=False)
 
     assert count == {
         "conflict": 2,
@@ -208,21 +208,61 @@ def test_import_csv_overwrite_true(conn, tmp_path, overwrite=False):
     }
 
 
-def test_import_csv_overwrite_false(conn, tmp_path, overwrite=True):
+def test_import_csv_overwrite_True(conn, tmp_path):
     file = tmp_path / "students.csv"
     file.write_text(
         "name,class_name,subject,score\nرضا,هفتم,ریاضی,18\nسارا,هفتم,ریاضی,18\n",
         encoding="utf-8",
     )
-    import_csv(conn, file, overwrite=overwrite)
+    import_csv(conn, file, overwrite=True)
     file.write_text(
         "name,class_name,subject,score\nرضا,هفتم,ریاضی,13\nسارا,هفتم,ریاضی,12\n",
         encoding="utf-8",
     )
-    count = import_csv(conn, file, overwrite=overwrite)
+    count = import_csv(conn, file, overwrite=True)
 
     assert count == {
         "updated": 2,
+        "invalid_rows": [],
+        "conflict_rows": [],
+    }
+
+
+def test_extra_row(conn, tmp_path):
+    file = tmp_path / "students.csv"
+    file.write_text(
+        "name,class_name,subject,score\nرضا,هفتم,ریاضی,18,5\nسارا,هفتم,ریاضی,18\n",
+        encoding="utf-8",
+    )
+
+    count = import_csv(conn, file)
+
+    assert count == {
+        "inserted": 1,
+        "invalid": 1,
+        "invalid_rows": [2],
+        "conflict_rows": [],
+    }
+
+
+def test_import_csv_duplicate_names_with_whitespace(conn, tmp_path):
+    file = tmp_path / "students.csv"
+    file.write_text(
+        "name,class_name,subject,score\nرضا  ,هفتم,ریاضی,18\n",
+        encoding="utf-8",
+    )
+
+    import_csv(conn, file)
+
+    file.write_text(
+        "name,class_name,subject,score\nرضا,هفتم,ریاضی,18\n",
+        encoding="utf-8",
+    )
+
+    count = import_csv(conn, file)
+
+    assert count == {
+        "unchanged": 1,
         "invalid_rows": [],
         "conflict_rows": [],
     }
